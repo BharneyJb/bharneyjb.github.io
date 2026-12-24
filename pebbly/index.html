@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pebbly, by Bharney Adedokun</title>
+<meta name="description" content="How a first Flutter todo list became Pebbly, an app where every small step sets a stone. Try it in your browser.">
+<link rel="canonical" href="https://bharneyjb.github.io/pebbly/">
+<meta property="og:type" content="website"><meta property="og:url" content="https://bharneyjb.github.io/pebbly/"><meta property="og:title" content="Pebbly, by Bharney Adedokun"><meta property="og:description" content="How a first Flutter todo list became Pebbly, an app where every small step sets a stone. Try it in your browser."><meta property="og:image" content="https://bharneyjb.github.io/pebbly/img/share.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.png">
+<style>
+@font-face{font-family:Lexend;font-weight:400;src:url(fonts/Lexend-400Regular.ttf);font-display:swap}
+@font-face{font-family:Lexend;font-weight:600;src:url(fonts/Lexend-600SemiBold.ttf);font-display:swap}
+@font-face{font-family:Lexend;font-weight:700;src:url(fonts/Lexend-700Bold.ttf);font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#131415);--card:light-dark(#fff,#1f2122);--ink:light-dark(#17191c,#f2f3f4);--mut:light-dark(#5e646b,#a9b0b7);--line:light-dark(#8b9198,#7d848b);--ac:#ffb627;--on:#17191c;--pale:#ffd482}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,figure,dl,dd{margin:0;padding:0}
+h2{font-size:clamp(30px,4.4vw,48px);line-height:1.08;letter-spacing:-.02em;font-weight:700;max-width:20ch;text-wrap:balance}
+h3{font-size:22px;line-height:1.25;font-weight:600}
+svg,img{display:block;max-width:100%;height:auto}
+.wrap{max-width:1180px;margin:auto;padding-inline:max(20px,4vw)}
+section{padding-block:clamp(64px,9vw,120px)}
+.lead{max-width:58ch;margin-top:16px;color:var(--mut)}
+button{font:600 16px/1.2 Lexend,system-ui,sans-serif;color:inherit;cursor:pointer;border:0}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 24px;border-radius:18px;background:#17191c;color:#fff;font-weight:600;text-decoration:none}
+
+/* The header has the app's own shape: a field of colour with a curved edge. */
+.hero{background:var(--ac);color:var(--on);border-radius:0 0 50% 50%/0 0 72px 72px;padding-block:22px clamp(72px,9vw,120px);transition:background .35s}
+.hero nav{display:flex;align-items:center;gap:22px;font-weight:600}
+.hero nav b{font-size:21px;margin-right:auto}
+.hero nav a{color:inherit;text-decoration:none;padding-block:10px}
+.hero nav a:hover{text-decoration:underline;text-underline-offset:4px}
+.first{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center;margin-top:clamp(20px,3vw,40px)}
+h1{font-size:clamp(38px,5.2vw,60px);line-height:1.04;letter-spacing:-.03em;font-weight:700;text-wrap:balance}
+.first .sub{font-size:clamp(17px,1.7vw,20px);max-width:38ch;margin-top:18px}
+#buddy{width:clamp(130px,19vw,230px);margin-bottom:22px}
+.pick{margin-top:30px}
+.pick p{font-weight:600;margin-bottom:8px}
+.stones{display:flex;flex-wrap:wrap;gap:4px;margin-left:-6px}
+.stones button{background:none;padding:6px;border-radius:18px;width:54px;height:48px;display:grid;place-items:center}
+.stones button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--on)}
+.stones svg{width:40px}
+
+/* The phone holds the real app once it's started. */
+.phone{justify-self:center;width:min(100%,360px)}
+.case{position:relative;aspect-ratio:390/800;border-radius:46px;background:#17191c;padding:10px;box-shadow:0 26px 0 -14px rgb(27 16 48/.2)}
+.screen{position:relative;width:100%;height:100%;border-radius:37px;overflow:hidden;background:#f4f1ea;isolation:isolate}
+.screen img,.screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.screen iframe{inset:0 auto auto 0;width:390px;height:826px;transform-origin:0 0}
+.screen img{object-fit:cover;object-position:top}
+.start{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:20px;background:linear-gradient(transparent 45%,rgb(23 25 28/.72) 80%)}
+.start .btn{width:100%;background:#fff;color:#17191c}
+.start .btn+.btn{background:#17191c;color:#fff}
+.wait{position:absolute;inset:0;z-index:3;display:grid;place-content:center;justify-items:center;gap:18px;background:#f4f1ea;color:#17191c;text-align:center;font-weight:600;padding:24px}
+.wait svg{width:120px;animation:hop 1s ease-in-out infinite alternate}
+@keyframes hop{to{transform:translateY(-14px)}}
+[hidden]{display:none!important}
+.small{font-size:14px;margin-top:22px;text-align:center}
+
+/* Before and after */
+.pairs{display:grid;gap:clamp(56px,7vw,96px);margin-top:clamp(36px,5vw,64px)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(28px,5vw,72px);align-items:center}
+.pair:nth-child(even)>div{order:2}
+.pair p{color:var(--mut);margin-top:12px}
+.duo{display:grid;grid-template-columns:.78fr 1fr;gap:clamp(12px,2.4vw,28px);align-items:end}
+.duo img{box-shadow:0 0 0 1px light-dark(rgb(23 25 28/.1),rgb(255 255 255/.12));border-radius:clamp(16px,2.4vw,28px);width:100%;aspect-ratio:390/700;object-fit:cover;object-position:top}
+figcaption{font-size:14px;color:var(--mut);margin-top:10px}
+.duo figure:last-child figcaption{color:var(--ink);font-weight:600}
+
+/* The stack people can build */
+.build{background:light-dark(#d7defd,#212a50)}
+.build .lead{color:inherit}
+.play{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,6vw,88px);align-items:end;margin-top:40px}
+.todos{display:grid;gap:10px}
+.todos button{display:flex;align-items:center;gap:14px;width:100%;min-height:62px;padding:10px 18px;border-radius:18px;background:var(--card);font-weight:400;text-align:left}
+.todos svg{flex:none;width:30px}
+.todos [aria-checked=true] span{text-decoration:line-through;color:var(--mut)}
+#stack{width:100%;max-width:440px;margin-inline:auto;overflow:visible}
+#stack g.in{animation:drop .42s cubic-bezier(.3,1.5,.6,1)}
+@keyframes drop{from{transform:translateY(-70px);opacity:0}}
+#say{font-weight:600;margin-top:18px;min-height:1.55em}
+
+/* One colour for the whole app */
+.walls{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(230px,24vw,300px);gap:18px;margin-top:44px;overflow-x:auto;padding-inline:max(20px,4vw,calc((100vw - 1180px)/2 + 4vw));scroll-snap-type:x proximity;scroll-padding-inline:max(20px,4vw,calc((100vw - 1180px)/2 + 4vw))}
+.walls img{border-radius:26px;scroll-snap-align:start;width:100%}
+
+.kind{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(32px,6vw,88px);align-items:center;padding-top:0}
+.kind img{border-radius:32px;width:min(100%,400px);aspect-ratio:390/600;object-fit:cover;object-position:top;justify-self:center}
+
+.next{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(32px,6vw,88px);align-items:center}
+.next ul,.kind ul{list-style:none;margin-top:32px;display:grid;gap:24px}
+.next li p,.kind li p{color:var(--mut);margin-top:4px}
+.duo.even{grid-template-columns:1fr 1fr;align-items:start}.duo.even img:last-child{margin-top:clamp(28px,5vw,64px)}
+
+/* The reminder, on the colour of the task it belongs to */
+.ring{background:#3056f5;color:#fff}
+.ring .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(32px,6vw,88px);align-items:center}
+.ring .lead{color:inherit}
+.ring .phone{width:min(100%,330px)}
+
+footer{background:#17191c;color:#f2f3f4;border-radius:50% 50% 0 0/72px 72px 0 0;padding-block:clamp(80px,10vw,130px) 48px}
+footer .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(32px,6vw,88px)}
+dl{display:grid;gap:20px}
+dt{font-weight:600}dd{color:#b9c0c7}
+footer .btn{background:var(--ac);color:var(--on);margin-top:26px}
+footer .end{margin-top:64px;color:#b9c0c7;font-size:15px}
+@media(max-width:760px){
+ .first,.pair,.play,.kind,.next,.ring .wrap,footer .cols{grid-template-columns:minmax(0,1fr)}
+ .pair:nth-child(even)>div{order:0}
+ .hero nav a:not(:last-child){display:none}
+ .play{align-items:start}#stack{max-width:300px;order:-1}
+ .phone{margin-top:14px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <nav aria-label="Page"><b>Pebbly</b><a href="#before">Before and after</a><a href="#idea">The idea</a><a href="#reminders">Reminders</a><a href="#built">How it’s built</a><a href="../">All my work</a></nav>
+  <div class="first">
+    <div>
+      <svg id="buddy" viewBox="-4 -4 208 184" aria-hidden="true"></svg>
+      <h1>A todo app that turns small steps into something you can see</h1>
+      <p class="sub">Pebbly started as a plain Flutter list in January 2025. This is how it became an app with a character of its own.</p>
+      <div class="pick"><p id="pl">Pick a pebble. It colours the page, just like it does in the app.</p><div class="stones" role="group" aria-labelledby="pl"></div></div>
+    </div>
+    <div class="phone" id="try">
+      <div class="case"><div class="screen">
+        <img class="poster" src="img/today.webp" alt="Pebbly’s Today screen: a marigold header with a smiling pebble above a list of todos">
+        <div class="start"><button class="btn run" id="go">Try the app here</button><button class="btn run" id="fresh" data-start="welcome">Start from the welcome screen</button></div>
+        <div class="wait" role="status" hidden><svg viewBox="-4 -4 208 184" aria-hidden="true"></svg><span>Waking your pebble.<br>The first time takes a few seconds.</span></div>
+      </div></div>
+      <p class="small">The real app, with sample todos. Nothing you type is sent anywhere, and it starts again on each visit.</p>
+    </div>
+  </div>
+</div></header>
+
+<main>
+<section id="before"><div class="wrap">
+  <h2>The first version worked, but it only counted things</h2>
+  <p class="lead">Both versions are shown with the same sample todos. The older screens are from the January 2025 code, running today.</p>
+  <div class="pairs">
+    <article class="pair"><div><h3>Progress you can read at a glance</h3><p>Every card used to look the same, with the total as its only clue. Now each task has its own colour and a stack that shows what’s done and what’s left.</p></div>
+      <div class="duo"><figure><img src="img/old-home.webp" loading="lazy" alt="Old home screen: white cards with a small icon and a count"><figcaption>January 2025</figcaption></figure><figure><img src="img/tasks.webp" loading="lazy" alt="New Tasks screen: coloured cards with stacks of stones"><figcaption>Pebbly</figcaption></figure></div></article>
+    <article class="pair"><div><h3>Two words that finally mean two things</h3><p>The first version called everything a task. Pebbly has a task, the big thing, and a todo, one small step towards it. Each todo can have its own day and reminder, and they all meet on a Today screen.</p></div>
+      <div class="duo"><figure><img src="img/old-detail.webp" loading="lazy" alt="Old list screen: a cut-off title above a large grey count"><figcaption>January 2025</figcaption></figure><figure><img src="img/task.webp" loading="lazy" alt="New task screen: a blue header with a half-built stack"><figcaption>Pebbly</figcaption></figure></div></article>
+    <article class="pair"><div><h3>From an efficiency score to a week of stones</h3><p>A percentage says how you scored. A pile for each day shows what you did, and a quiet day is just a small grey stone.</p></div>
+      <div class="duo"><figure><img src="img/old-report.webp" loading="lazy" alt="Old report screen: a green ring reading 50% efficiency"><figcaption>January 2025</figcaption></figure><figure><img src="img/you.webp" loading="lazy" alt="New You screen: a pebble, a streak and seven daily piles of stones"><figcaption>Pebbly</figcaption></figure></div></article>
+  </div>
+</div></section>
+
+<section class="build" id="idea"><div class="wrap">
+  <h2>Every todo sets a stone</h2>
+  <p class="lead">Finish the stack and the task is finished. Tick the last two to see it.</p>
+  <div class="play">
+    <div><h3 id="tl" style="margin-bottom:16px">Launch my portfolio</h3><div class="todos" role="group" aria-labelledby="tl"></div><p id="say" role="status"></p></div>
+    <svg id="stack" viewBox="0 0 400 400" role="img" aria-label="The task’s stack of stones"></svg>
+  </div>
+</div></section>
+
+<section id="next"><div class="wrap next">
+  <div>
+    <h2>It helps you decide what comes next</h2>
+    <ul>
+      <li><h3>The most pressing tasks come first</h3><p>A task can have a deadline and an urgency. Pebbly puts the two together, sorts the list and labels what’s close.</p></li>
+      <li><h3>It can plan the rest for you</h3><p>“Plan it for me” finds times for todos that don’t have one. It works within the hours you choose, starts with urgent tasks, keeps to deadlines and avoids overfilling a day.</p></li>
+      <li><h3>You have the last word</h3><p>Shuffle the plan, change a time or leave something out before you save it.</p></li>
+    </ul>
+  </div>
+  <div class="duo even"><img src="img/new-task.webp" loading="lazy" alt="New task screen: choices for a deadline and for No rush, Normal or Urgent"><img src="img/plan.webp" loading="lazy" alt="Plan screen: suggested days and times for four todos"></div>
+</div></section>
+
+<section class="ring" id="reminders"><div class="wrap">
+  <div>
+    <h2>A reminder that’s hard to swipe away and forget</h2>
+    <p class="lead">Instead of one more small notification, your own pebble fills the screen in the task’s colour and jumps until you answer. Mark the todo done, or snooze it for ten minutes.</p>
+    <p class="lead">People who want less can have only urgent tasks ring, or a single chime. The version here is silent.</p>
+  </div>
+  <div class="phone"><div class="case"><div class="screen">
+    <img class="poster" src="img/reminder.webp" loading="lazy" alt="Full-screen reminder: a jumping pebble above the words Record a demo video">
+    <div class="start"><button class="btn run" id="remind" data-start="reminder">See it jump</button></div>
+    <div class="wait" role="status" hidden><svg viewBox="-4 -4 208 184" aria-hidden="true"></svg><span>Waking your pebble.<br>The first time takes a few seconds.</span></div>
+  </div></div></div>
+</div></section>
+
+<section>
+  <div class="wrap"><h2>One choice makes the whole app yours</h2>
+  <p class="lead">There are eight colours and four faces. The colour carries through every screen, in light and dark, and the text on it switches between black and white to stay readable.</p></div>
+  <div class="walls" tabindex="0" role="region" aria-label="The Today screen in five colours"></div>
+</section>
+
+<section class="kind wrap">
+  <div><h2>It never tells you off</h2>
+    <ul>
+      <li><h3>Late todos get rescued</h3><p>Overdue items sit at the top with an invitation: “1 todo slipped. Pick one to rescue.”</p></li>
+      <li><h3>Night is for sleeping</h3><p>After 10pm the pebble closes its eyes and says it can wait for tomorrow.</p></li>
+      <li><h3>Mistakes are cheap</h3><p>Todos can be unticked, and a delete comes with an undo.</p></li>
+      <li><h3>Comfort is built in</h3><p>It works with large text and screen readers, and holds still for people who prefer less motion.</p></li>
+    </ul></div>
+  <img src="img/late.webp" loading="lazy" alt="Today screen at night: the pebble is asleep and the text reads It’s late. This can wait for tomorrow.">
+</section>
+</main>
+
+<footer id="built"><div class="wrap">
+  <div class="cols">
+    <div><h2>How it’s built</h2><a class="btn" href="https://github.com/BharneyJb/getx_todo_list">See the code on GitHub</a></div>
+    <dl>
+      <div><dt>Flutter and GetX</dt><dd>One codebase runs the Android app and the version on this page. Every pebble and stone is drawn in code.</dd></div>
+      <div><dt>Private by design</dt><dd>There are no accounts, ads or tracking. In the Android app, todos stay on the phone.</dd></div>
+      <div><dt>Made with Claude</dt><dd>The first version was written in January 2025. The December 2026 redesign was built with Claude, an AI assistant.</dd></div>
+      <div><dt>Where it is now</dt><dd>An early test version for Android. The browser version can show a reminder but can’t send one.</dd></div>
+    </dl>
+  </div>
+  <p class="end">Pebbly, by <a href="../" style="color:inherit">Bharney Adedokun</a>. The typeface is Lexend.</p>
+</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s), INK='#17191c';
+const COLORS=[['Marigold','#ffb627'],['Coral','#ff6b4a'],['Lagoon','#0b7a75'],['Cobalt','#3056f5'],['Plum','#8a3a9b'],['Lime','#9ccb1c'],['Rose','#f08fb4'],['Sky','#4fb3e8']];
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,t)=>'#'+rgb(a).map((v,i)=>Math.round(v+(rgb(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
+// The app's own rule for which text colour stays readable.
+const on=h=>{const [r,g,b]=rgb(h).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b>.22?INK:'#ffffff'};
+const rand=n=>()=>{n=n+0x6D2B79F5|0;let t=Math.imul(n^n>>>15,1|n);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+// The same worn-stone outline the app draws.
+const outline=(x,y,w,h,seed)=>{const r=rand(seed),a=r()*6.283,b=r()*6.283,c=v=>Math.sign(v)*Math.abs(v)**.78;let d='';
+ for(let i=0;i<48;i++){const t=i/48*Math.PI*2,k=.96+.025*Math.sin(2*t+a)+.02*Math.sin(3*t+b);d+=(i?'L':'M')+(x+w/2+w/2*c(Math.cos(t))*k).toFixed(1)+' '+(y+h/2+h/2*c(Math.sin(t))*k).toFixed(1)}return d+'Z'};
+let ids=0;
+const stone=(x,y,w,h,col,seed)=>{const id='s'+ids++,d=outline(x,y,w,h,seed),r=rand(seed+1);let sp='';
+ for(let i=0;i<6;i++)sp+=`<circle cx="${x+w*(.12+.76*r())}" cy="${y+h*(.55+.3*r())}" r="${Math.min(w,h)*(.012+.014*r())}"/>`;
+ return `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})"><path d="${d}" fill="${mix(col,'#1b1030',.16)}"/><path d="${d}" fill="${col}" transform="translate(${-w*.02} ${-h*.09})"/><g fill="${mix(col,'#1b1030',.22)}" opacity=".7">${sp}</g><ellipse cx="${x+w*.3}" cy="${y+h*.15}" rx="${w*.12}" ry="${h*.05}" fill="#fff" opacity=".4"/></g>`};
+const face=(x,y,w,h,col)=>{const u=Math.min(w,h*1.25),cx=x+w/2,cy=y+h*.46,f=on(col),m=cy+u*.16;
+ return [-1,1].map(s=>`<ellipse cx="${cx+s*u*.17}" cy="${cy}" rx="${u*.05}" ry="${u*.065}" fill="${f}"/><circle cx="${cx+s*u*.17+u*.018}" cy="${cy-u*.028}" r="${u*.018}" fill="${col}"/>`).join('')+`<path d="M${cx-u*.1} ${m}Q${cx} ${m+u*.2} ${cx+u*.1} ${m}Z" fill="${f}"/>`};
+const buddy=col=>`<g fill="${mix(col,'#1b1030',.3)}"><ellipse cx="72" cy="163" rx="16" ry="10"/><ellipse cx="128" cy="163" rx="16" ry="10"/></g>`+stone(0,2,200,161,col,7)+face(0,2,200,161,col);
+
+let chosen=0;
+const paint=()=>{const col=COLORS[chosen][1],s=document.documentElement.style;
+ s.setProperty('--ac',col);s.setProperty('--on',on(col));
+ $('#buddy').innerHTML=buddy(mix(col,'#ffffff',.42));document.querySelectorAll('.wait svg').forEach(w=>w.innerHTML=buddy(col));
+ document.querySelectorAll('.stones button').forEach((b,i)=>b.setAttribute('aria-pressed',i===chosen))};
+// A pale rim keeps the chosen colour visible on its own background.
+$('.stones').innerHTML=COLORS.map(([n,c],i)=>`<button type="button" id="c${i}" aria-label="${n}"><svg viewBox="-3 -3 66 56"><path d="${outline(-2,-2,64,54,i+2)}" fill="#fff" opacity=".55"/>${stone(0,0,60,50,c,i+2)}</svg></button>`).join('');
+document.querySelectorAll('.stones button').forEach((b,i)=>b.addEventListener('click',()=>{chosen=i;paint()}));
+paint();
+
+const STEPS=[['Pick four projects',1],['Write the about page',1],['Choose a domain',1],['Record a demo video',0],['Ask Tobi for feedback',0]],BLUE='#3056f5';
+const list=$('.todos');
+list.innerHTML=STEPS.map(([t],i)=>`<button type="button" role="checkbox" id="t${i}"><svg viewBox="0 0 28 25"></svg><span>${t}</span></button>`).join('');
+const draw=added=>{const done=STEPS.filter(s=>s[1]).length,n=STEPS.length,H=74;let g='';
+ for(let i=n-1;i>=0;i--){const w=300*(1-.6*i/n),x=200-w/2+(i?Math.sin(i*2.4)*300*.045:0),y=396-H*(i+1)*.98,c=i%2?mix(BLUE,'#ffffff',.22):BLUE;
+  g=(i<done?`<g class="${added&&i===done-1?'in':''}">${stone(x,y,w,H,c,i+3)}${done===n&&i===n-1?face(x,y,w,H,c):''}</g>`:`<path d="${outline(x+1,y+1,w-2,H-2,i+3)}" fill="none" stroke="var(--line)" stroke-width="2"/>`)+g}
+ $('#stack').innerHTML=g;
+ list.querySelectorAll('button').forEach((b,i)=>{const d=STEPS[i][1];b.setAttribute('aria-checked',!!d);b.firstChild.innerHTML=d?`<path d="${outline(0,0,28,25,7)}" fill="${BLUE}"/><path d="M8.4 13l4 3.8 7.2-8.3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`:`<path d="${outline(1,1,26,23,7)}" fill="none" stroke="var(--line)" stroke-width="2"/>`});
+ $('#say').textContent=done===n?'Finished. That’s the whole stack.':`${n-done} todo${n-done===1?'':'s'} to go`};
+list.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=STEPS[+b.id.slice(1)];s[1]=s[1]?0:1;draw(s[1])});
+draw(0);
+
+$('.walls').innerHTML=[['cobalt','Cobalt, in dark mode, with sunglasses'],['rose','Rose, with freckles'],['lagoon','Lagoon'],['plum','Plum, in dark mode'],['coral','Coral, with sunglasses']].map(([f,a])=>`<img src="img/c-${f}.webp" width="585" height="840" loading="lazy" alt="${a}">`).join('');
+
+// The app is several megabytes, so it only loads when someone asks for it, and
+// only one phone runs it at a time.
+let timer;
+const run=(button)=>{const go=button.closest('.screen'),part=c=>go.querySelector(c);
+ clearInterval(timer);
+ document.querySelectorAll('.screen').forEach(s=>{s.querySelector('iframe')?.remove();s.querySelector('.poster').hidden=false;s.querySelector('.start').hidden=false;s.querySelector('.wait').hidden=true});
+ part('.start').hidden=true;part('.wait').hidden=false;
+ const f=document.createElement('iframe'),start=button.dataset.start;
+ f.title='Pebbly, running in your browser';f.src='demo/index.html'+(start?'?start='+start:'');
+ const began=Date.now();
+ timer=setInterval(()=>{let up=false;try{up=!!f.contentDocument.querySelector('flutter-view, flt-glass-pane')}catch{}
+  if(up||Date.now()-began>20000){clearInterval(timer);timer=setTimeout(()=>{part('.wait').hidden=true;part('.poster').hidden=true;f.focus({preventScroll:true})},up?900:0)}},200);
+ go.prepend(f);fit()};
+// The app is laid out for an ordinary phone, then scaled to this one.
+const fit=()=>document.querySelectorAll('.screen').forEach(s=>{const f=s.querySelector('iframe'),k=s.clientWidth/390;if(f){f.style.transform=`scale(${k})`;f.style.height=s.clientHeight/k+'px'}});
+addEventListener('resize',fit);
+document.querySelectorAll('.run').forEach(b=>b.addEventListener('click',()=>run(b)));
+}
+</script>
+</body>
+</html>
