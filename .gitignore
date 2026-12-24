@@ -27,3 +27,6 @@ doc/api/
 
 .flutter-plugins
 .flutter-plugins-dependencies
+
+# The built browser version of Pebbly is published from here.
+!pebbly/demo/**/*.js
